@@ -423,10 +423,16 @@ export default function FlowPanel() {
    * `data-index={virtualItem.index}`. react-virtual observes the actual
    * rendered height of each element via ResizeObserver and updates its
    * internal size map, so variable-height markdown rows work correctly.
+   * Key that map by message identity, not its current index: filters and
+   * the rolling 500-message buffer can shift indices without changing count.
+   * Recreate the key extractor when the filtered ordering changes so the
+   * virtualizer also recalculates positions for same-length updates.
    */
+  const getItemKey = useCallback((index: number) => filtered[index].id, [filtered]);
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => parentRef.current,
+    getItemKey,
     estimateSize: () => 72,
     overscan: 10,
   });
@@ -459,12 +465,13 @@ export default function FlowPanel() {
     }
   }, [filtered.length, virtualizer]);
 
-  // Auto-scroll to the latest message whenever the list grows — but only while
-  // pinned to the bottom (see stickToBottom above).
+  // Follow the latest message while pinned, including when a full buffer
+  // replaces its oldest entry without changing the number of messages.
+  const latestMessageId = filtered[filtered.length - 1]?.id;
   useEffect(() => {
     if (filtered.length === 0 || !stickToBottom.current) return;
     virtualizer.scrollToIndex(filtered.length - 1, { align: "end" });
-  }, [filtered.length, virtualizer]);
+  }, [filtered.length, latestMessageId, virtualizer]);
 
   // Clamp focusedIndex when the filtered list shrinks.
   useEffect(() => {
@@ -685,7 +692,7 @@ export default function FlowPanel() {
               const msg = filtered[virtualItem.index];
               return (
                 <div
-                  key={msg.id}
+                  key={virtualItem.key}
                   data-index={virtualItem.index}
                   ref={virtualizer.measureElement}
                   style={{
