@@ -10,6 +10,13 @@ and rename that heading to the version when you cut the release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The dashboard timeline keeps Markdown row heights associated with message
+  IDs rather than list indices, preventing overlapping messages and blank gaps
+  when the 500-message buffer rolls or filters change. It also follows new
+  messages at capacity when the operator is pinned to the bottom.
+
 ## [5.1.1](https://github.com/obeone/caucus-mcp/compare/v5.1.0...v5.1.1) (2026-11-06)
 
 ### Fixed
